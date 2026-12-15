@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { addDays, parseISO, format } from 'date-fns'
+import posthog from 'posthog-js'
 import { createClient } from '@/lib/supabase/client'
 import type { PlantLog } from '@/lib/types'
 
@@ -91,6 +92,11 @@ export function useCreateLog() {
       return data as PlantLog
     },
     onSuccess: (_, variables) => {
+      posthog.capture('care_logged', {
+        log_type: variables.type,
+        has_photo: !!variables.photo_url,
+        has_note: !!variables.note,
+      })
       queryClient.invalidateQueries({ queryKey: ['logs', variables.plant_id] })
       queryClient.invalidateQueries({ queryKey: ['plants'] })
       queryClient.invalidateQueries({ queryKey: ['plants', variables.plant_id] })

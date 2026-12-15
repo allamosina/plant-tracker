@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import posthog from 'posthog-js'
 import { Camera, ImageIcon, Timer, RefreshCw } from 'lucide-react'
 import { format, addDays, parseISO } from 'date-fns'
 import { useCreatePlant, useUpdatePlant, useLocations } from '@/lib/hooks/use-plants'
@@ -266,6 +267,7 @@ export function PlantForm({ plant }: { plant?: Plant }) {
       const result = await identifyPlantFromPhoto(base64, mimeType)
       // Show preview only after identification attempt
       setPhotoUrl(`data:image/jpeg;base64,${base64}`)
+      posthog.capture('plant_photo_identified', { identified: !!result })
       if (result) {
         setValue('name', result.commonName)
         setValue('species', result.species)
@@ -274,6 +276,7 @@ export function PlantForm({ plant }: { plant?: Plant }) {
         setIdentifyFailed(true)
       }
     } catch {
+      posthog.capture('plant_photo_identified', { identified: false })
       setPhotoUrl(`data:image/jpeg;base64,${base64}`)
       setIdentifyFailed(true)
     } finally {
@@ -479,6 +482,7 @@ export function PlantForm({ plant }: { plant?: Plant }) {
 
       if (plant) {
         await updatePlant.mutateAsync(payload)
+        posthog.capture('plant_updated', { species_changed: speciesChanged })
         toast.success('Plant updated')
         router.push(`/plants/${plant.id}`)
       } else {

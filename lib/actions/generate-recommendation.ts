@@ -1,6 +1,8 @@
 'use server'
 
-import Anthropic from '@anthropic-ai/sdk'
+import { after } from 'next/server'
+import { createTracedAnthropic } from '@/lib/posthog-ai'
+import { flushPostHogLogs, logToPostHog, SeverityNumber } from '@/lib/posthog-logs'
 
 interface PlantInput {
   name: string
@@ -72,8 +74,9 @@ export async function generateWateringRecommendation(
     .join('\n')
 
   try {
-    const client = new Anthropic({ apiKey })
+    const { client, tracing, flush } = await createTracedAnthropic(apiKey)
     const msg = await client.messages.create({
+      ...tracing,
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 320,
       messages: [
@@ -93,11 +96,22 @@ Style: friendly, direct, no jargon. Start each bullet with •. No headers. No e
         },
       ],
     })
+    await flush()
 
     const text = (msg.content[0] as { type: 'text'; text: string }).text.trim()
+    logToPostHog(SeverityNumber.INFO, 'watering recommendation generated', {
+      action: 'generateWateringRecommendation',
+      output_chars: text.length,
+    })
+    after(flushPostHogLogs)
     return text
   } catch (err) {
     console.error('[generate-recommendation] error:', err)
+    logToPostHog(SeverityNumber.ERROR, 'watering recommendation failed', {
+      action: 'generateWateringRecommendation',
+      error_name: err instanceof Error ? err.name : 'unknown',
+    })
+    after(flushPostHogLogs)
     return null
   }
 }

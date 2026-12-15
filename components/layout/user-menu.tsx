@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LogOut, User } from 'lucide-react'
 import { toast } from 'sonner'
+import posthog from 'posthog-js'
 import { createClient } from '@/lib/supabase/client'
 import { useDepartedCounts } from '@/lib/hooks/use-plants'
 import { HEAVEN_PATH, REHOMED_PATH } from '@/lib/departure'
@@ -25,7 +26,9 @@ export function UserMenu() {
   async function handleSignOut() {
     setLoading(true)
     const supabase = createClient()
+    posthog.capture('user_signed_out')
     await supabase.auth.signOut()
+    posthog.reset()
     setLoading(false)
     toast.success('Signed out')
     router.push('/login')

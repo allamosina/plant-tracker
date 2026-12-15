@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { parseISO, isBefore, startOfToday, addDays, format } from 'date-fns'
+import posthog from 'posthog-js'
 import { createClient } from '@/lib/supabase/client'
 import type { DepartureReason, Plant, UpcomingTask } from '@/lib/types'
 
@@ -129,7 +130,11 @@ export function useCreatePlant() {
       if (error) throw error
       return data as Plant
     },
-    onSuccess: () => {
+    onSuccess: (plant) => {
+      posthog.capture('plant_added', {
+        has_species: !!plant.species,
+        has_photo: !!plant.photo_url,
+      })
       queryClient.invalidateQueries({ queryKey: ['plants'] })
     },
   })
@@ -223,6 +228,7 @@ export function useRestorePlant() {
       if (error) throw error
     },
     onSuccess: () => {
+      posthog.capture('plant_restored')
       queryClient.invalidateQueries({ queryKey: ['plants'] })
     },
   })
@@ -237,6 +243,7 @@ export function useDeletePlant() {
       if (error) throw error
     },
     onSuccess: () => {
+      posthog.capture('plant_deleted')
       queryClient.invalidateQueries({ queryKey: ['plants'] })
     },
   })

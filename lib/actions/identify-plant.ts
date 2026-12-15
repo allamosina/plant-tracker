@@ -1,6 +1,6 @@
 'use server'
 
-import Anthropic from '@anthropic-ai/sdk'
+import { createTracedAnthropic } from '@/lib/posthog-ai'
 
 export interface PlantIdentification {
   species: string
@@ -22,8 +22,9 @@ export async function identifyPlantFromPhoto(
   if (!apiKey) return null
 
   try {
-    const client = new Anthropic({ apiKey })
+    const { client, tracing, flush } = await createTracedAnthropic(apiKey)
     const msg = await client.messages.create({
+      ...tracing,
       model: 'claude-opus-4-6',
       max_tokens: 128,
       messages: [
@@ -44,6 +45,7 @@ If you cannot identify the plant with reasonable confidence, reply: {"species": 
         },
       ],
     })
+    await flush()
 
     const text = (msg.content[0] as { type: 'text'; text: string }).text.trim()
     const jsonStr = text.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '')
