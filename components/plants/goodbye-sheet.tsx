@@ -87,6 +87,9 @@ function GoodbyeFlow({ plant, mode, onLock, onClose, onDone }: {
     }
     if (mode === 'goodbye') {
       posthog.capture('plant_departed', { departure_reason: reason, has_note: !!note.trim() })
+      if (reason === 'passed_away') {
+        posthog.capture('plant added to plant heaven')
+      }
     }
     if (mode === 'edit') {
       onClose()

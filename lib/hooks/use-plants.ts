@@ -131,6 +131,7 @@ export function useCreatePlant() {
       return data as Plant
     },
     onSuccess: (plant) => {
+      posthog.capture('plant added')
       posthog.capture('plant_added', {
         has_species: !!plant.species,
         has_photo: !!plant.photo_url,
