@@ -1,6 +1,6 @@
 'use server'
 
-import Anthropic from '@anthropic-ai/sdk'
+import { createTracedAnthropic } from '@/lib/posthog-ai'
 
 const PERENUAL_KEY = process.env.PERENUAL_API_KEY
 
@@ -44,8 +44,9 @@ export async function searchPlantSpecies(query: string): Promise<PlantSuggestion
   const anthropicKey = process.env.ANTHROPIC_API_KEY
   if (!anthropicKey) return []
   try {
-    const client = new Anthropic({ apiKey: anthropicKey })
+    const { client, tracing, flush } = await createTracedAnthropic(anthropicKey)
     const msg = await client.messages.create({
+      ...tracing,
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 300,
       messages: [{
@@ -56,6 +57,7 @@ Reply with ONLY a valid JSON array — no markdown, no extra text:
 Only include real species. If nothing matches, return [].`,
       }],
     })
+    await flush()
     const text = (msg.content[0] as { type: 'text'; text: string }).text.trim()
     const jsonStr = text.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '')
     const parsed = JSON.parse(jsonStr)
@@ -117,8 +119,9 @@ export async function lookupCareProfile(species: string): Promise<CareProfile | 
   }
 
   try {
-    const client = new Anthropic({ apiKey: anthropicKey })
+    const { client, tracing, flush } = await createTracedAnthropic(anthropicKey)
     const msg = await client.messages.create({
+      ...tracing,
       model: 'claude-opus-4-6',
       max_tokens: 256,
       messages: [
@@ -138,6 +141,7 @@ export async function lookupCareProfile(species: string): Promise<CareProfile | 
         },
       ],
     })
+    await flush()
 
     const text = (msg.content[0] as { type: 'text'; text: string }).text.trim()
     // Strip any accidental markdown fences

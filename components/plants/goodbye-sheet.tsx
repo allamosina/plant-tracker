@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns'
 import { motion } from 'framer-motion'
 import { ChevronLeft } from 'lucide-react'
 import { toast } from 'sonner'
+import posthog from 'posthog-js'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useSetDeparture } from '@/lib/hooks/use-plants'
 import { DEPARTURE_REASONS, displayName } from '@/lib/departure'
@@ -83,6 +84,9 @@ function GoodbyeFlow({ plant, mode, onLock, onClose, onDone }: {
     } catch {
       toast.error('Something went wrong. Please try again.')
       return
+    }
+    if (mode === 'goodbye') {
+      posthog.capture('plant_departed', { departure_reason: reason, has_note: !!note.trim() })
     }
     if (mode === 'edit') {
       onClose()

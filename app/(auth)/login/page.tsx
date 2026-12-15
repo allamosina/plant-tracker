@@ -7,6 +7,7 @@ import { z } from 'zod'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import posthog from 'posthog-js'
 import { Leaf } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -24,9 +25,13 @@ export default function LoginPage() {
   async function onSubmit(data: FormData) {
     setLoading(true)
     const supabase = createClient()
-    const { error } = await supabase.auth.signInWithPassword({ email: data.email, password: data.password })
+    const { data: authData, error } = await supabase.auth.signInWithPassword({ email: data.email, password: data.password })
     setLoading(false)
     if (error) { toast.error(error.message); return }
+    if (authData.user?.id) {
+      posthog.identify(authData.user.id, { email: authData.user.email ?? data.email })
+      posthog.capture('user_signed_in')
+    }
     router.push('/')
     router.refresh()
   }
